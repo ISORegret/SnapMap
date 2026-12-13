@@ -4,6 +4,19 @@ import { MapPin, User, ChevronDown, FileClock, X, Search, CheckCircle2 } from 'l
 import { getSpotImages } from '../utils/spotImages';
 import { hasSupabase } from '../api/supabase';
 import { getCurrentPosition } from '../utils/geo';
+import { PARKING_TYPES, SURFACE_TYPES, ROLLER_OPTIONS, BACKDROP_TYPES, TURNAROUND_OPTIONS, NIGHT_LIGHTING_OPTIONS } from '../utils/tonight';
+
+function IntelSelect({ label, value, onChange, options }) {
+  return (
+    <label className="block">
+      <span className="block text-xs font-medium text-slate-500">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="mt-1 w-full rounded-2xl border border-white/10 bg-[var(--bg-input)] px-3 py-2.5 text-sm text-primary focus:border-accent-500 focus:outline-none">
+        <option value="">Not noted</option>
+        {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+      </select>
+    </label>
+  );
+}
 
 import SpotPhotoEditor from '../components/SpotPhotoEditor';
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=800&q=80';
@@ -41,6 +54,15 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
   );
   const [bestTime, setBestTime] = useState('');
   const [crowdLevel, setCrowdLevel] = useState('');
+  const [gateOpens, setGateOpens] = useState('');
+  const [gateCloses, setGateCloses] = useState('');
+  const [parkingType, setParkingType] = useState('');
+  const [surface, setSurface] = useState('');
+  const [accessVerifiedAt, setAccessVerifiedAt] = useState('');
+  const [rollerSuitability, setRollerSuitability] = useState('');
+  const [backdropType, setBackdropType] = useState('');
+  const [turnaround, setTurnaround] = useState('');
+  const [nightLighting, setNightLighting] = useState('');
   const [images, setImages] = useState([]); // [{ uri, photoBy, uploadedBy }]
   const [tags, setTags] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
@@ -75,6 +97,15 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
     setLng(editSpot.longitude != null ? String(editSpot.longitude) : '');
     setBestTime(editSpot.bestTime ?? '');
     setCrowdLevel(editSpot.crowdLevel ?? '');
+    setGateOpens(String(editSpot.gateOpens || '').slice(0, 5));
+    setGateCloses(String(editSpot.gateCloses || '').slice(0, 5));
+    setParkingType(editSpot.parkingType ?? '');
+    setSurface(editSpot.surface ?? '');
+    setAccessVerifiedAt(String(editSpot.accessVerifiedAt || '').slice(0, 10));
+    setRollerSuitability(editSpot.rollerSuitability ?? '');
+    setBackdropType(editSpot.backdropType ?? '');
+    setTurnaround(editSpot.turnaround ?? '');
+    setNightLighting(editSpot.nightLighting ?? '');
     setImages(getSpotImages(editSpot));
     setTags(Array.isArray(editSpot.tags) ? editSpot.tags.join(', ') : (editSpot.tags ?? ''));
     setLinkUrl(editSpot.linkUrl ?? '');
@@ -103,6 +134,11 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
     setLng(draft.lng || '');
     setBestTime(draft.bestTime || '');
     setCrowdLevel(draft.crowdLevel || '');
+    setGateOpens(draft.gateOpens || ''); setGateCloses(draft.gateCloses || '');
+    setParkingType(draft.parkingType || ''); setSurface(draft.surface || '');
+    setAccessVerifiedAt(draft.accessVerifiedAt || '');
+    setRollerSuitability(draft.rollerSuitability || ''); setBackdropType(draft.backdropType || '');
+    setTurnaround(draft.turnaround || ''); setNightLighting(draft.nightLighting || '');
     setImages(Array.isArray(draft.images) ? draft.images : []);
     setTags(draft.tags || '');
     setLinkUrl(draft.linkUrl || '');
@@ -134,13 +170,13 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
         // Photos stay in memory only: base64 images routinely exceed the ~5 MB
         // localStorage quota on phones, so the draft saves text fields alone.
         // The form warns about this whenever photos are attached (below).
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, description, address, parking, howToAccess, lat, lng, bestTime, crowdLevel, tags, linkUrl, linkLabel, createdBy, showDetails, savedAt: Date.now() }));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, description, address, parking, howToAccess, lat, lng, bestTime, crowdLevel, gateOpens, gateCloses, parkingType, surface, accessVerifiedAt, rollerSuitability, backdropType, turnaround, nightLighting, tags, linkUrl, linkLabel, createdBy, showDetails, savedAt: Date.now() }));
       } catch (_) {
         setPhotoError('Draft is too large for this device. Your form is still open.');
       }
     }, 500);
     return () => clearTimeout(id);
-  }, [editSpot, draftReady, fromMap, name, description, address, parking, howToAccess, lat, lng, bestTime, crowdLevel, images, tags, linkUrl, linkLabel, createdBy, showDetails]);
+  }, [editSpot, draftReady, fromMap, name, description, address, parking, howToAccess, lat, lng, bestTime, crowdLevel, gateOpens, gateCloses, parkingType, surface, accessVerifiedAt, rollerSuitability, backdropType, turnaround, nightLighting, images, tags, linkUrl, linkLabel, createdBy, showDetails]);
 
   const searchAddress = useCallback(async () => {
     const query = address.trim();
@@ -268,6 +304,9 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
         longitude: Number(longitude),
         bestTime: bestTime.trim() || 'Not specified',
         crowdLevel: crowdLevel === 'quiet' || crowdLevel === 'moderate' || crowdLevel === 'busy' ? crowdLevel : '',
+        gateOpens: gateOpens || '', gateCloses: gateCloses || '',
+        parkingType, surface, accessVerifiedAt,
+        rollerSuitability, backdropType, turnaround, nightLighting,
         score: editSpot ? (editSpot.score ?? 0) : 0,
         tags: tags.trim() ? tags.split(',').map((t) => t.trim()) : [],
         images: finalImages,
@@ -523,6 +562,27 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
             placeholder="e.g. Dirt road 2 mi from Hwy 1; 4WD recommended"
             className="mt-1 w-full rounded-2xl border border-white/10 bg-[var(--bg-input)] px-3 py-2.5 text-primary placeholder-slate-500 focus:border-accent-500 focus:outline-none focus:ring-1 focus:ring-accent-500"
           />
+        </div>
+        <div className="surface-card rounded-[1.5rem] p-4">
+          <p className="eyebrow">Access intel</p>
+          <p className="mt-1 text-[11px] text-slate-500">Gate hours and surface save the next photographer a wasted drive. All optional.</p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className="block"><span className="block text-xs font-medium text-slate-500">Gate opens</span>
+              <input type="time" value={gateOpens} onChange={(e) => setGateOpens(e.target.value)} className="mt-1 w-full rounded-2xl border border-white/10 bg-[var(--bg-input)] px-3 py-2.5 text-sm text-primary focus:border-accent-500 focus:outline-none" /></label>
+            <label className="block"><span className="block text-xs font-medium text-slate-500">Gate closes</span>
+              <input type="time" value={gateCloses} onChange={(e) => setGateCloses(e.target.value)} className="mt-1 w-full rounded-2xl border border-white/10 bg-[var(--bg-input)] px-3 py-2.5 text-sm text-primary focus:border-accent-500 focus:outline-none" /></label>
+            <IntelSelect label="Parking type" value={parkingType} onChange={setParkingType} options={PARKING_TYPES} />
+            <IntelSelect label="Surface" value={surface} onChange={setSurface} options={SURFACE_TYPES} />
+            <label className="block col-span-2"><span className="block text-xs font-medium text-slate-500">Access last verified</span>
+              <input type="date" value={accessVerifiedAt} onChange={(e) => setAccessVerifiedAt(e.target.value)} className="mt-1 w-full rounded-2xl border border-white/10 bg-[var(--bg-input)] px-3 py-2.5 text-sm text-primary focus:border-accent-500 focus:outline-none" /></label>
+          </div>
+          <p className="eyebrow mt-5">Car fit</p>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <IntelSelect label="Rollers" value={rollerSuitability} onChange={setRollerSuitability} options={ROLLER_OPTIONS} />
+            <IntelSelect label="Backdrop" value={backdropType} onChange={setBackdropType} options={BACKDROP_TYPES} />
+            <IntelSelect label="Turnaround" value={turnaround} onChange={setTurnaround} options={TURNAROUND_OPTIONS} />
+            <IntelSelect label="Night lighting" value={nightLighting} onChange={setNightLighting} options={NIGHT_LIGHTING_OPTIONS} />
+          </div>
         </div>
         <div>
           <label className="block text-xs font-medium text-slate-500">Added by</label>

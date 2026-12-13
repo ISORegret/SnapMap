@@ -546,7 +546,7 @@ export default function App() {
         setCommunitySpots((prev) => [result.spot, ...prev]);
         hapticLight();
         setSyncStatus('saved');
-        showToast('Spot published.');
+        showToast(result.warning || 'Spot published.');
         navigate('/');
         return { ok: true, error: null };
       }
