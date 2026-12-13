@@ -13,6 +13,7 @@ import SpotFeed from '../components/SpotFeed';
 import EventHub from '../components/EventHub';
 import DiscoverSearch from '../components/DiscoverSearch';
 import PhotoChallengeHighlight from '../components/PhotoChallengeHighlight';
+import TonightPlanner from '../components/TonightPlanner';
 
 const EXPLORE_PAGE_SIZE = 20;
 
@@ -361,6 +362,7 @@ export default function Explore({
           </section>
           </>
         ) : <>
+        <TonightPlanner allSpots={allSpots} userPosition={userPosition} ratings={spotRatings} units={units} requestPosition={requestPositionProp} showToast={showToast} />
         {userPosition && nearYouSpots.length > 0 && (
           <section>
             <div className="mb-3 flex items-end justify-between">

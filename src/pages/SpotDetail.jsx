@@ -15,6 +15,32 @@ import { getBlockedUserIds, reportComment } from '../api/safety';
 import DirectionsLauncher from '../components/DirectionsLauncher';
 import { appleDirectionsUrl, googleDirectionsUrl } from '../utils/mapNavigation';
 import { recordDiagnostic } from '../api/diagnostics';
+import { accessSummary, carFitSummary, verifiedLabel } from '../utils/tonight';
+
+// Sun azimuth compass: N up, sunrise marker east side, sunset west side.
+function SunCompass({ sunriseAzimuth, sunsetAzimuth }) {
+  const point = (deg, r) => {
+    const rad = ((deg - 90) * Math.PI) / 180;
+    return [60 + r * Math.cos(rad), 60 + r * Math.sin(rad)];
+  };
+  const [rx, ry] = point(sunriseAzimuth, 44);
+  const [sx, sy] = point(sunsetAzimuth, 44);
+  return (
+    <svg viewBox="0 0 120 120" className="h-28 w-28 shrink-0" role="img" aria-label={`Sun rises at ${sunriseAzimuth} degrees, sets at ${sunsetAzimuth} degrees`}>
+      <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.12)" />
+      <circle cx="60" cy="60" r="44" fill="none" stroke="rgba(255,255,255,0.06)" />
+      {['N', 'E', 'S', 'W'].map((label, i) => {
+        const [x, y] = point(i * 90, 52);
+        return <text key={label} x={x} y={y + 3} textAnchor="middle" fontSize="9" fontWeight="800" fill={label === 'N' ? '#f6b73c' : 'rgba(255,255,255,0.45)'}>{label}</text>;
+      })}
+      <line x1="60" y1="60" x2={rx} y2={ry} stroke="#7dd3fc" strokeWidth="2" />
+      <line x1="60" y1="60" x2={sx} y2={sy} stroke="#f6b73c" strokeWidth="2" />
+      <circle cx={rx} cy={ry} r="4" fill="#7dd3fc" />
+      <circle cx={sx} cy={sy} r="4" fill="#f6b73c" />
+      <circle cx="60" cy="60" r="3" fill="rgba(255,255,255,0.7)" />
+    </svg>
+  );
+}
 
 // Local calendar date (YYYY-MM-DD). toISOString() is UTC, which in EST
 // evenings already reads as tomorrow — the wrong day's golden hour.
@@ -734,18 +760,27 @@ export default function SpotDetail({
             </p>
           ) : null;
         })()}
-        {(spot.parking || spot.howToAccess) && <div className="field-panel mt-4"><p className="eyebrow">Access</p><h2 className="mt-1">Getting in</h2></div>}
-        {spot.parking && (
-          <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
+        {(accessSummary(spot) || carFitSummary(spot) || spot.howToAccess) && <div className="field-panel mt-4"><p className="eyebrow">Access</p><h2 className="mt-1">Getting in</h2></div>}
+        {accessSummary(spot) && (
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-400">
             <Car className="h-4 w-4 shrink-0" />
-            {spot.parking}
+            {accessSummary(spot)}
           </p>
+        )}
+        {spot.parking && spot.parkingType && (
+          <p className="mt-1 text-sm text-slate-500">{spot.parking}</p>
         )}
         {spot.howToAccess && spot.howToAccess.trim() && (
           <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
             <Navigation className="h-4 w-4 shrink-0" />
             {spot.howToAccess.trim()}
           </p>
+        )}
+        {carFitSummary(spot) && (
+          <p className="mt-2 text-sm font-semibold text-accent-400">{carFitSummary(spot)}</p>
+        )}
+        {verifiedLabel(spot) && (
+          <p className="mt-1 text-xs text-slate-500">{verifiedLabel(spot)}</p>
         )}
         {spot.description && (
           <p className="mt-3 text-sm text-slate-400 leading-relaxed">{spot.description}</p>
@@ -810,7 +845,9 @@ export default function SpotDetail({
               onChange={(e) => setSunDate(e.target.value)}
               className="mt-2 w-full rounded-lg border border-white/10 bg-[var(--bg-page)] px-2 py-1.5 text-xs text-slate-300"
             />
-            <ul className="mt-3 space-y-2 text-xs text-slate-400">
+            <div className="mt-3 flex items-start gap-3">
+            <SunCompass sunriseAzimuth={sunTimes.sunriseAzimuth} sunsetAzimuth={sunTimes.sunsetAzimuth} />
+            <ul className="min-w-0 flex-1 space-y-2 text-xs text-slate-400">
               <li>Sunrise <span className="light-time">{sunTimes.sunrise}</span> · sun rises at {sunTimes.sunriseAzimuth}°</li>
               <li>Sunset <span className="light-time">{sunTimes.sunset}</span> · sun sets at {sunTimes.sunsetAzimuth}°</li>
               <li className="text-amber-400/90">
@@ -826,6 +863,8 @@ export default function SpotDetail({
                 Blue hour (PM) {sunTimes.bluePmStart} – {sunTimes.bluePmEnd}
               </li>
             </ul>
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500">Compass: <span className="text-sky-400">sunrise {sunTimes.sunriseAzimuth}°</span> · <span className="text-amber-400">sunset {sunTimes.sunsetAzimuth}°</span> — face the amber line for golden-hour backdrop.</p>
           </div>
         )}
         <WeatherAtSpot latitude={latitude} longitude={longitude} units={units} />
