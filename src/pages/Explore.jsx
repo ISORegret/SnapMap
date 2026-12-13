@@ -251,12 +251,12 @@ export default function Explore({
         <div className="mx-auto max-w-5xl">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="eyebrow">Explore SnapMap</p>
+              <p className="eyebrow">Tonight / Near me</p>
               <h1 className="mt-1 text-[2rem] font-extrabold leading-none tracking-[-0.045em] text-primary sm:text-4xl">
-                {searchOpen ? 'Search everything.' : viewMode === 'spots' ? 'Find the frame.' : viewMode === 'events' ? 'Meet at the frame.' : 'See what’s out there.'}
+                {searchOpen ? 'Search everything.' : viewMode === 'spots' ? 'Where tonight?' : viewMode === 'events' ? 'Meet at the frame.' : 'See what’s out there.'}
               </h1>
               <p className="mt-2 text-sm font-medium text-muted">
-                {searchOpen ? 'One search across spots, events, and people' : viewMode === 'events' ? 'Shoots, photo walks, and creator meetups' : viewMode === 'spots' ? `${allSpots.length} community locations ready to explore` : 'Photos, places, and the people who found them'}
+                {searchOpen ? 'One search across spots, events, and people' : viewMode === 'events' ? 'Shoots, photo walks, and creator meetups' : viewMode === 'spots' ? `${allSpots.length} spots — judge light, access, distance` : 'Photos, places, and the people who found them'}
               </p>
             </div>
             <div className="flex shrink-0 gap-2">
@@ -287,7 +287,7 @@ export default function Explore({
               <CalendarDays className="mr-1 inline h-3.5 w-3.5 sm:h-4 sm:w-4" /> Events
             </button>
             <button type="button" onClick={() => selectView('community')} className={`min-w-0 rounded-2xl px-1 py-2.5 text-[10px] font-extrabold transition sm:text-xs ${viewMode === 'community' ? 'bg-accent-500 text-[#211603] shadow-glow-sm' : 'text-secondary'}`}>
-              <Users className="mr-1 inline h-3.5 w-3.5 sm:h-4 sm:w-4" /> Community
+              <Users className="mr-1 inline h-3.5 w-3.5 sm:h-4 sm:w-4" /> People
             </button>
           </div>
         </div>
@@ -365,8 +365,8 @@ export default function Explore({
           <section>
             <div className="mb-3 flex items-end justify-between">
               <div>
-                <p className="eyebrow">Closest first</p>
-                <h2 className="mt-1 text-xl font-extrabold tracking-tight text-primary">Near you</h2>
+                <p className="eyebrow">Near me</p>
+                <h2 className="mt-1 text-xl font-extrabold tracking-tight text-primary">Closest spots</h2>
               </div>
               <Navigation className="h-5 w-5 text-accent-400" />
             </div>

@@ -12,6 +12,7 @@ import { getSpotThumbnailImage } from '../utils/spotImages';
 import { fetchActiveSpotActivity, subscribeToMapActivity, SPOT_CONDITIONS } from '../api/spotActivity';
 import { fetchMapPosts, subscribeToFeed } from '../api/posts';
 import DirectionsLauncher from '../components/DirectionsLauncher';
+import SunCalc from 'suncalc';
 import PhotoChallengeMapShortcut from '../components/PhotoChallengeMapShortcut';
 import { appleDirectionsUrl, appleMultiStopDirectionsUrl, googleDirectionsUrl, googleMultiStopDirectionsUrl } from '../utils/mapNavigation';
 import { fetchUpcomingEvents, subscribeToEvents } from '../api/events';
@@ -785,7 +786,9 @@ export default function MapPage({ allSpots = [], favoriteIds = [], toggleFavorit
                 </Link>
                 <button type="button" onClick={() => setSelectedSpotId(null)} className="rounded-lg p-1 text-slate-500 hover:bg-white/5" aria-label="Close spot preview"><X className="h-4 w-4" /></button>
               </div>
-              {selectedSpot.bestTime && <p className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-accent-400"><Clock3 className="h-3.5 w-3.5" />{selectedSpot.bestTime}</p>}
+              {selectedSpot.bestTime && <p className="mt-2 flex items-center gap-1 text-[12px] font-semibold text-accent-400"><Clock3 className="h-3.5 w-3.5" />{selectedSpot.bestTime}</p>}
+              {selectedSpot.latitude != null && selectedSpot.longitude != null && (() => { const times = SunCalc.getTimes(new Date(), selectedSpot.latitude, selectedSpot.longitude); const fmt = (d) => d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); return <p className="mt-1 text-[12px] font-bold text-primary">Golden tonight <span className="light-time">{fmt(times.goldenHour)}–{fmt(times.sunset)}</span></p>; })()}
+              <p className="mt-1 line-clamp-1 text-[12px] text-slate-400">{selectedSpot.parking ? `Parking: ${selectedSpot.parking}` : selectedSpot.howToAccess ? selectedSpot.howToAccess : 'Access not noted yet'}</p>
               {activityBySpot[selectedSpot.id] && (
                 <p className={`mt-2 flex items-center gap-1.5 text-[11px] font-extrabold ${['restricted', 'closed', 'unsafe'].includes(activityBySpot[selectedSpot.id].condition) ? 'text-rose-400' : 'text-emerald-400'}`}>
                   <span className="h-2 w-2 animate-pulse rounded-full bg-current" />
@@ -798,11 +801,11 @@ export default function MapPage({ allSpots = [], favoriteIds = [], toggleFavorit
                 </p>
               )}
               <div className="mt-2 flex gap-2">
-                <button type="button" onClick={() => toggleFavorite?.(selectedSpot.id)} className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold ${favoriteIds.includes(selectedSpot.id) ? 'bg-accent-500 text-[#211603]' : 'bg-white/[0.06] text-slate-300'}`}>
+                <button type="button" onClick={() => toggleFavorite?.(selectedSpot.id)} className={`flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-[13px] font-bold ${favoriteIds.includes(selectedSpot.id) ? 'bg-accent-500 text-[#211603]' : 'bg-white/[0.06] text-slate-300'}`}>
                   <Heart className="h-3.5 w-3.5" fill={favoriteIds.includes(selectedSpot.id) ? 'currentColor' : 'none'} />
                   {favoriteIds.includes(selectedSpot.id) ? 'Saved' : 'Save'}
                 </button>
-                <DirectionsLauncher googleUrl={googleDirectionsUrl(selectedSpot.latitude, selectedSpot.longitude)} appleUrl={appleDirectionsUrl(selectedSpot.latitude, selectedSpot.longitude)} className="flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-2.5 py-1.5 text-[11px] font-bold text-slate-300">
+                <DirectionsLauncher googleUrl={googleDirectionsUrl(selectedSpot.latitude, selectedSpot.longitude)} appleUrl={appleDirectionsUrl(selectedSpot.latitude, selectedSpot.longitude)} className="flex items-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-2.5 text-[13px] font-bold text-slate-300">
                   <Navigation className="h-3.5 w-3.5" /> Directions
                 </DirectionsLauncher>
                 {recentPostBySpot[selectedSpot.id] && (

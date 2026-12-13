@@ -311,9 +311,9 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
   return (
     <div className="page-shell-narrow pb-24 animate-fade-in">
       <header className="pb-6 pt-2">
-        <p className="eyebrow">Community map</p>
+        <p className="eyebrow">Scout capture</p>
         <h1 className="mt-1 text-3xl font-extrabold tracking-[-0.04em] text-primary">
-          {editSpot ? 'Edit spot' : 'Add a spot'}
+          {editSpot ? 'Edit spot' : 'Scout a spot'}
         </h1>
         <p className="mt-2 max-w-md text-sm font-medium leading-relaxed text-muted">
           {editSpot
@@ -341,6 +341,7 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
           </div>
         </div>
       )}
+      <div className="step-rail mb-5" aria-label="Scout capture steps"><div className="step-chip"><b>Step 1</b>Photo + pin</div><div className="step-chip"><b>Step 2</b>Details</div><div className="step-chip"><b>Step 3</b>Access + light</div></div>
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label className="block text-xs font-medium text-slate-500">Name *</label>
@@ -496,7 +497,7 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
         </div>
         <button type="button" onClick={() => setShowDetails((open) => !open)} aria-expanded={showDetails} className="surface-card flex w-full items-center justify-between rounded-[1.35rem] px-4 py-3.5 text-left">
           <span>
-            <span className="block text-sm font-extrabold text-primary">Shoot details</span>
+            <span className="block text-sm font-extrabold text-primary">Step 3 — Access + light notes</span>
             <span className="mt-0.5 block text-xs text-slate-500">Parking, access, best time, crowds, tags, and links</span>
           </span>
           <ChevronDown className={`h-5 w-5 text-accent-400 transition ${showDetails ? 'rotate-180' : ''}`} />
