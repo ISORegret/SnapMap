@@ -45,7 +45,9 @@ export function resizeImageToDataUrl(file, maxDim = 1200, quality = 0.85) {
  * List views (Explore, map bottom sheet, feed) render the ~400px thumbnail
  * instead of the 1200px original, so scrolling a list no longer downloads
  * full-size base64 photos. The thumbnail is stored alongside the full image
- * in the spot's images JSON column ({ uri, thumbnail, photoBy, uploadedBy });
+ * in memory until save, when src/api/spotPhotos.js uploads both to the
+ * spot-images Storage bucket and the row stores public URLs plus
+ * storagePath/thumbnailPath. Legacy rows may still hold data URLs here.
  * older records without a thumbnail fall back to the full image.
  */
 export async function resizeImageWithThumbnail(file, maxDim = 1200, quality = 0.85, thumbDim = 400, thumbQuality = 0.8) {
@@ -69,6 +71,8 @@ export function getSpotImages(spot) {
     return spot.images.map((img) => ({
       uri: img.uri || DEFAULT_IMAGE,
       thumbnail: typeof img.thumbnail === 'string' ? img.thumbnail : '',
+      ...(img.storagePath ? { storagePath: img.storagePath } : {}),
+      ...(img.thumbnailPath ? { thumbnailPath: img.thumbnailPath } : {}),
       photoBy: img.photoBy || 'Unknown',
       uploadedBy: img.uploadedBy || legacyUploader,
     }));

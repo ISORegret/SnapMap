@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { navigateBackOr } from '../utils/navigation';
-import { ArrowLeft, Heart, MapPin, ExternalLink, Car, Sun, Cloud, Copy, Share2, Users, User, Navigation, Trash2, Image, Flag, Pencil, Star, MessageCircle, Reply, Camera } from 'lucide-react';
+import { ArrowLeft, Heart, MapPin, ExternalLink, Car, Sun, Cloud, Copy, Share2, Users, User, Navigation, Trash2, Image, Flag, Pencil, Star, MessageCircle, Reply, Camera, X, ZoomIn, ZoomOut, ChevronLeft, ChevronRight } from 'lucide-react';
 import SunCalc from 'suncalc';
 import { createSpotSharePng } from '../utils/shareSpotCard';
 import { getSpotImages, resizeImageWithThumbnail } from '../utils/spotImages';
@@ -16,26 +16,76 @@ import DirectionsLauncher from '../components/DirectionsLauncher';
 import { appleDirectionsUrl, googleDirectionsUrl } from '../utils/mapNavigation';
 import { recordDiagnostic } from '../api/diagnostics';
 
+// Local calendar date (YYYY-MM-DD). toISOString() is UTC, which in EST
+// evenings already reads as tomorrow — the wrong day's golden hour.
+function localDateString(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function parseLocalDate(value) {
+  const [year, month, day] = String(value || '').split('-').map(Number);
+  if (!year || !month || !day) return new Date();
+  // Local noon: safely inside the chosen day in every timezone.
+  return new Date(year, month - 1, day, 12, 0, 0, 0);
+}
+
 function formatTime(d) {
   return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 }
 
 function SpotImageGallery({ images, spotName }) {
   const [index, setIndex] = React.useState(0);
-  React.useEffect(() => { setIndex((current) => Math.min(current, Math.max(0, (images?.length || 0) - 1))); }, [images?.length]);
+  const [fullscreen, setFullscreen] = React.useState(false);
+  const [scale, setScale] = React.useState(1);
+  const [offset, setOffset] = React.useState({ x: 0, y: 0 });
   const touchStartX = React.useRef(0);
+  const pinchRef = React.useRef(null);
+  const panRef = React.useRef(null);
   const SWIPE_THRESHOLD = 50;
+  React.useEffect(() => { setIndex((current) => Math.min(current, Math.max(0, (images?.length || 0) - 1))); }, [images?.length]);
+  React.useEffect(() => { setScale(1); setOffset({ x: 0, y: 0 }); }, [index, fullscreen]);
+  React.useEffect(() => {
+    if (!fullscreen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setFullscreen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [fullscreen]);
   if (!images?.length) return null;
   const current = images[index] || images[0];
   const goPrev = () => setIndex((i) => (i <= 0 ? images.length - 1 : i - 1));
   const goNext = () => setIndex((i) => (i >= images.length - 1 ? 0 : i + 1));
-  const onTouchStart = (e) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
+  const onTouchStart = (e) => { touchStartX.current = e.touches[0].clientX; };
   const onTouchEnd = (e) => {
     const dx = e.changedTouches[0].clientX - touchStartX.current;
     if (dx > SWIPE_THRESHOLD) goPrev();
     else if (dx < -SWIPE_THRESHOLD) goNext();
+  };
+  const clampScale = (value) => Math.min(4, Math.max(1, value));
+  const onFullTouchStart = (e) => {
+    if (e.touches.length === 2) {
+      const [a, b] = e.touches;
+      pinchRef.current = { dist: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), scale };
+      panRef.current = null;
+    } else if (scale > 1) {
+      panRef.current = { x: e.touches[0].clientX - offset.x, y: e.touches[0].clientY - offset.y };
+    } else {
+      touchStartX.current = e.touches[0].clientX;
+    }
+  };
+  const onFullTouchMove = (e) => {
+    if (e.touches.length === 2 && pinchRef.current) {
+      const [a, b] = e.touches;
+      const dist = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+      setScale(clampScale(pinchRef.current.scale * (dist / pinchRef.current.dist)));
+    } else if (panRef.current && e.touches.length === 1) {
+      setOffset({ x: e.touches[0].clientX - panRef.current.x, y: e.touches[0].clientY - panRef.current.y });
+    }
+  };
+  const onFullTouchEnd = (e) => {
+    if (pinchRef.current) { pinchRef.current = null; if (scale <= 1) setOffset({ x: 0, y: 0 }); return; }
+    if (panRef.current) { panRef.current = null; return; }
+    if (scale === 1 && images.length > 1) onTouchEnd(e);
   };
   return (
     <div>
@@ -44,27 +94,15 @@ function SpotImageGallery({ images, spotName }) {
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
       >
-        <img
-          src={current.uri}
-          alt={spotName}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover select-none"
-          draggable={false}
-        />
+        <button type="button" onClick={() => setFullscreen(true)} className="block h-full w-full" aria-label={`View ${spotName} photo fullscreen`}>
+          <img src={current.uri} alt={spotName} decoding="async" className="h-full w-full object-cover select-none" draggable={false} />
+        </button>
+        <span className="pointer-events-none absolute right-2 top-2 rounded-full bg-black/60 p-1.5 text-white"><ZoomIn className="h-4 w-4" /></span>
         {images.length > 1 && (
           <>
             <div className="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
               {images.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => setIndex(i)}
-                  className={`h-1.5 rounded-full transition ${
-                    i === index ? 'w-4 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/70'
-                  }`}
-                  aria-label={`Photo ${i + 1}`}
-                />
+                <button key={i} type="button" onClick={() => setIndex(i)} className={`h-1.5 rounded-full transition ${i === index ? 'w-4 bg-white' : 'w-1.5 bg-white/50 hover:bg-white/70'}`} aria-label={`Photo ${i + 1}`} />
               ))}
             </div>
             <div className="absolute bottom-7 left-2 right-2 text-center text-[10px] text-white/80 drop-shadow">
@@ -80,24 +118,38 @@ function SpotImageGallery({ images, spotName }) {
           </div>
         )}
       </div>
-      {/* Thumbnail gallery - show all photos when more than one */}
       {images.length > 1 && (
         <div className="px-4 py-3 border-b border-white/[0.06]">
           <p className="text-xs font-medium text-slate-500 mb-2">Photos at this spot ({images.length})</p>
           <div className="flex gap-2 overflow-x-auto scrollbar-none pb-1">
             {images.map((img, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setIndex(i)}
-                className={`shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition ${
-                  i === index ? 'border-accent-500' : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-              >
+              <button key={i} type="button" onClick={() => setIndex(i)} className={`shrink-0 w-16 h-16 rounded-lg overflow-hidden border-2 transition ${i === index ? 'border-accent-500' : 'border-transparent opacity-70 hover:opacity-100'}`}>
                 <img src={img.thumbnail || img.uri} alt={`${spotName} photo ${i + 1}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
+        </div>
+      )}
+      {fullscreen && (
+        <div className="fixed inset-0 z-[1200] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label={`${spotName} photo viewer`}>
+          <div className="flex items-center justify-between px-4 py-3 text-white">
+            <span className="text-xs font-bold">{index + 1} / {images.length} · Photo by {current.photoBy}</span>
+            <div className="flex items-center gap-2">
+              <button type="button" aria-label="Zoom out" onClick={() => setScale((v) => clampScale(v - 0.5))} className="rounded-full bg-white/10 p-2"><ZoomOut className="h-5 w-5" /></button>
+              <button type="button" aria-label="Zoom in" onClick={() => setScale((v) => clampScale(v + 0.5))} className="rounded-full bg-white/10 p-2"><ZoomIn className="h-5 w-5" /></button>
+              <button type="button" aria-label="Close photo viewer" onClick={() => setFullscreen(false)} className="rounded-full bg-white/10 p-2"><X className="h-5 w-5" /></button>
+            </div>
+          </div>
+          <div className="relative flex-1 overflow-hidden touch-none" onTouchStart={onFullTouchStart} onTouchMove={onFullTouchMove} onTouchEnd={onFullTouchEnd} onDoubleClick={() => setScale((v) => (v > 1 ? 1 : 2))}>
+            <img src={current.uri} alt={spotName} decoding="async" draggable={false} className="h-full w-full select-none object-contain" style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }} />
+            {images.length > 1 && scale === 1 && (
+              <>
+                <button type="button" aria-label="Previous photo" onClick={goPrev} className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white"><ChevronLeft className="h-6 w-6" /></button>
+                <button type="button" aria-label="Next photo" onClick={goNext} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white"><ChevronRight className="h-6 w-6" /></button>
+              </>
+            )}
+          </div>
+          <p className="px-4 py-3 text-center text-[11px] text-white/60">Pinch or double-tap to zoom · swipe for next photo</p>
         </div>
       )}
     </div>
@@ -235,10 +287,7 @@ export default function SpotDetail({
   const { id } = useParams();
   const navigate = useNavigate();
   const spot = getSpotById(id);
-  const [sunDate, setSunDate] = useState(() => {
-    const d = new Date();
-    return d.toISOString().slice(0, 10);
-  });
+  const [sunDate, setSunDate] = useState(() => localDateString());
   const [copyFeedback, setCopyFeedback] = useState(null);
   const [addPhotoLoading, setAddPhotoLoading] = useState(false);
   const [addPhotoError, setAddPhotoError] = useState('');
@@ -310,7 +359,7 @@ export default function SpotDetail({
 
   const sunTimes = useMemo(() => {
     if (spot?.latitude == null || spot?.longitude == null) return null;
-    const d = new Date(sunDate);
+    const d = parseLocalDate(sunDate);
     const times = SunCalc.getTimes(d, spot.latitude, spot.longitude);
     const { sunrise, sunset, dawn, dusk, goldenHour, goldenHourEnd } = times;
     // Golden hour AM: sunrise → goldenHourEnd (soft morning light)

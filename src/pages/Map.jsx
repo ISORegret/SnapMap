@@ -338,7 +338,7 @@ export default function MapPage({ allSpots = [], favoriteIds = [], toggleFavorit
       const saved = localStorage.getItem('snapmap_map_style');
       if (MAP_STYLES.some((style) => style.id === saved)) return saved;
     }
-    return theme === 'light' ? 'street' : 'midnight';
+    return 'midnight';
   });
   const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
   const [distanceFilterMi, setDistanceFilterMi] = useState(null);
@@ -638,7 +638,7 @@ export default function MapPage({ allSpots = [], favoriteIds = [], toggleFavorit
         </div>
       )}
 
-      {filteredSpots.length === 0 && (
+      {validSpots.length === 0 && !spotsLoading && (
         <div className="absolute inset-0 z-[999] flex flex-col items-center justify-center gap-4 bg-[var(--bg-page)] px-6 backdrop-blur-sm">
           <p className="text-center text-sm font-medium text-slate-300">
             No spots yet. Add your first spot to see it on the map.
@@ -650,6 +650,18 @@ export default function MapPage({ allSpots = [], favoriteIds = [], toggleFavorit
           >
             <MapPin className="h-4 w-4" />
             Add a spot
+          </button>
+        </div>
+      )}
+      {validSpots.length > 0 && filteredSpots.length === 0 && (
+        <div className="absolute left-1/2 top-36 z-[999] flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/10 bg-black/80 py-2 pl-4 pr-2 text-xs font-semibold text-slate-200 shadow-lg backdrop-blur">
+          <span>No spots match these filters.</span>
+          <button
+            type="button"
+            onClick={() => { setFilter('all'); setDistanceFilterMi(null); }}
+            className="rounded-full bg-accent-500 px-3 py-1.5 font-extrabold text-[#211603]"
+          >
+            Clear filters
           </button>
         </div>
       )}

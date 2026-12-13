@@ -37,3 +37,10 @@ ios/App/build
 android/key.properties
 android/*.keystore
 android/*.jks
+
+# Generated PWA icons (scripts/generate-pwa-icons.js, from snapmap-icon.png)
+public/snapmap-icon-192.png
+public/snapmap-icon-512.png
+public/snapmap-icon-maskable-512.png
+public/apple-touch-icon.png
+public/apple-touch-startup-image.png

@@ -1,7 +1,7 @@
 {
   "name": "snapmap",
   "private": true,
-  "version": "2.30.0",
+  "version": "2.31.0",
   "type": "module",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
@@ -9,14 +9,15 @@
   "scripts": {
     "dev": "vite",
     "dev:phone": "vite --host",
-    "build": "vite build",
-    "build:android": "node scripts/sync-version.js && vite build --mode android && npx cap sync android",
+    "build": "node scripts/generate-pwa-icons.js && vite build",
+    "build:android": "node scripts/sync-version.js && node scripts/generate-pwa-icons.js && vite build --mode android && npx cap sync android",
     "build:apk": "node scripts/bump-version.js && npm run build:android && cd android && .\\gradlew.bat assembleDebug",
     "sync-version": "node scripts/sync-version.js",
     "cap:sync": "npx cap sync android",
     "cap:open:android": "npx cap open android",
     "preview": "vite preview",
-    "generate-android-icons": "node scripts/generate-android-icons.js"
+    "generate-android-icons": "node scripts/generate-android-icons.js",
+    "generate-pwa-icons": "node scripts/generate-pwa-icons.js"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.3",

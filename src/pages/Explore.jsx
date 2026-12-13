@@ -122,6 +122,24 @@ export default function Explore({
     if (userPosition && !sortChosenRef.current) setSortMode('nearest');
   }, [userPosition]);
 
+  // Nearest is always offered; choosing it without a position asks for
+  // location instead of hiding the option from new users.
+  const [locatingForSort, setLocatingForSort] = useState(false);
+  const handleSortChange = async (value) => {
+    sortChosenRef.current = true;
+    if (value !== 'nearest' || userPosition) { setSortMode(value); return; }
+    setLocatingForSort(true);
+    try {
+      const pos = requestPositionProp ? await requestPositionProp() : await getCurrentPosition();
+      if (pos) setSortMode('nearest');
+      else showToast?.('Location unavailable. Allow location access to sort by nearest.');
+    } catch {
+      showToast?.('Location unavailable. Allow location access to sort by nearest.');
+    } finally {
+      setLocatingForSort(false);
+    }
+  };
+
   const matchedSpots = useMemo(
     () => allSpots.filter((spot) => matchesCategory(spot, category) && matchesSearch(spot, searchQuery)),
     [allSpots, category, searchQuery]
@@ -395,10 +413,10 @@ export default function Explore({
           <div className="flex items-center gap-2">
             <select
               value={sortMode}
-              onChange={(event) => { sortChosenRef.current = true; setSortMode(event.target.value); }}
+              onChange={(event) => handleSortChange(event.target.value)}
               className="surface-input min-w-0 flex-1 rounded-xl px-3 py-2.5 text-xs font-bold text-primary outline-none"
             >
-              {userPosition && <option value="nearest">Nearest first</option>}
+              <option value="nearest">{locatingForSort ? 'Finding your location…' : 'Nearest first'}</option>
               <option value="newest">Newest first</option>
               <option value="rating">Highest rated</option>
             </select>
