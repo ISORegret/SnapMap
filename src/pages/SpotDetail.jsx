@@ -372,6 +372,8 @@ export default function SpotDetail({
       goldenAmStart: formatTime(sunrise),
       goldenAmEnd: formatTime(goldenHourEnd),
       goldenPmStart: formatTime(goldenHour),
+      sunsetAzimuth: Math.round(((SunCalc.getPosition(sunset, spot.latitude, spot.longitude).azimuth * 180 / Math.PI) + 180) % 360),
+      sunriseAzimuth: Math.round(((SunCalc.getPosition(sunrise, spot.latitude, spot.longitude).azimuth * 180 / Math.PI) + 180) % 360),
       goldenPmEnd: formatTime(sunset),
       blueAmStart: formatTime(dawn),
       blueAmEnd: formatTime(sunrise),
@@ -732,6 +734,7 @@ export default function SpotDetail({
             </p>
           ) : null;
         })()}
+        {(spot.parking || spot.howToAccess) && <div className="field-panel mt-4"><p className="eyebrow">Access</p><h2 className="mt-1">Getting in</h2></div>}
         {spot.parking && (
           <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
             <Car className="h-4 w-4 shrink-0" />
@@ -748,15 +751,7 @@ export default function SpotDetail({
           <p className="mt-3 text-sm text-slate-400 leading-relaxed">{spot.description}</p>
         )}
 
-        {/* Primary action: open the spot in the user's preferred maps app (see mapNavigation.js) */}
-        <DirectionsLauncher
-          googleUrl={googleDirectionsUrl(latitude, longitude)}
-          appleUrl={appleDirectionsUrl(latitude, longitude)}
-          className="primary-button mt-4 w-full py-3 text-sm"
-          title="Open in Maps"
-        >
-          <Navigation className="h-4 w-4" /> Open in Maps
-        </DirectionsLauncher>
+        {/* Directions live in the sticky action bar only (Phase 2). */}
         {(spot.score != null && spot.score > 0) && (
           <p className="mt-2 text-sm text-slate-500">Score {spot.score}</p>
         )}
@@ -798,8 +793,8 @@ export default function SpotDetail({
         <section ref={conditionsRef} className="mt-5 scroll-mt-20">
           <div className="mb-2 flex items-center justify-between">
             <div>
-              <p className="eyebrow">Shoot planning</p>
-              <h2 className="mt-1 text-base font-extrabold text-primary">Light & conditions</h2>
+              <p className="eyebrow">Light</p>
+              <h2 className="mt-1 text-base font-extrabold text-primary">Light panel</h2>
             </div>
             <Sun className="h-5 w-5 text-amber-400" />
           </div>
@@ -816,8 +811,8 @@ export default function SpotDetail({
               className="mt-2 w-full rounded-lg border border-white/10 bg-[var(--bg-page)] px-2 py-1.5 text-xs text-slate-300"
             />
             <ul className="mt-3 space-y-2 text-xs text-slate-400">
-              <li>Sunrise {sunTimes.sunrise}</li>
-              <li>Sunset {sunTimes.sunset}</li>
+              <li>Sunrise <span className="light-time">{sunTimes.sunrise}</span> · sun rises at {sunTimes.sunriseAzimuth}°</li>
+              <li>Sunset <span className="light-time">{sunTimes.sunset}</span> · sun sets at {sunTimes.sunsetAzimuth}°</li>
               <li className="text-amber-400/90">
                 Golden hour (AM) {sunTimes.goldenAmStart} – {sunTimes.goldenAmEnd}
               </li>

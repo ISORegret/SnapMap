@@ -172,9 +172,9 @@ export default function Saved({
       <header className="page-header">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="eyebrow">Your shortlist</p>
+            <p className="eyebrow">Shoot lists</p>
             <h1 className="mt-1 text-3xl font-extrabold tracking-[-0.04em] text-primary">
-              {sharedIds?.length ? 'Shared list' : 'Saved'}
+              {sharedIds?.length ? 'Shared shoot list' : 'Shoot lists'}
             </h1>
             <p className="mt-2 max-w-xl text-sm font-medium text-muted">
               {sharedIds?.length
@@ -436,8 +436,8 @@ export default function Saved({
         <div className="px-4 py-10 md:px-6">
           <div className="surface-card rounded-[1.75rem] px-6 py-12 text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-accent-500/10 text-accent-400"><Heart className="h-6 w-6" /></span>
-            <h2 className="mt-4 text-lg font-extrabold text-primary">Build your shortlist</h2>
-            <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">Save spots you want to shoot, then group them into lists when you need more organization.</p>
+            <h2 className="mt-4 text-lg font-extrabold text-primary">Build a shoot list</h2>
+            <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-muted">Save spots for a shoot — golden hour run, downtown night, Mayport morning — then route the list.</p>
             <Link to="/explore?view=spots" className="primary-button mt-5 px-5 py-3 text-sm"><Compass className="h-4 w-4" />Browse spots</Link>
           </div>
         </div>
@@ -445,7 +445,7 @@ export default function Saved({
         <div className="px-4 pt-4 space-y-6">
           {/* Favorites */}
           <section>
-            <div className="mb-2 flex items-center justify-between gap-3"><h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Favorites</h2>{savedSpotsFiltered.length > 0 && <Link to={`/route?ids=${savedSpotsFiltered.slice(0, 4).map((spot) => spot.id).join(',')}`} className="flex items-center gap-1 text-xs font-extrabold text-accent-400"><Milestone className="h-3.5 w-3.5" />Route these</Link>}</div>
+            <div className="mb-2 flex items-center justify-between gap-3"><h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">All saved</h2>{savedSpotsFiltered.length > 0 && <Link to={`/route?ids=${savedSpotsFiltered.slice(0, 4).map((spot) => spot.id).join(',')}`} className="flex items-center gap-1 text-xs font-extrabold text-accent-400"><Milestone className="h-3.5 w-3.5" />Route these</Link>}</div>
             {savedSpotsFiltered.length === 0 ? (
               <p className="text-sm text-slate-600">
                 {savedSpots.length === 0 ? 'No favorites yet — heart a spot to add it.' : 'No favorites match your search.'}

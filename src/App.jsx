@@ -922,11 +922,11 @@ export default function App() {
         >
           <NavLink to="/" className={navLinkClass}>
             <MapIcon className="h-[1.15rem] w-[1.15rem]" strokeWidth={2.1} />
-            <span className="text-[9px] font-bold uppercase tracking-[0.14em]">Map</span>
+            <span className="text-[11px] font-bold">Map</span>
           </NavLink>
           <NavLink to="/explore" className={navLinkClass}>
             <Compass className="h-[1.15rem] w-[1.15rem]" strokeWidth={2.1} />
-            <span className="text-[9px] font-bold uppercase tracking-[0.14em]">Explore</span>
+            <span className="text-[11px] font-bold">Tonight</span>
           </NavLink>
           <NavLink
             to="/add"
@@ -941,7 +941,7 @@ export default function App() {
           </NavLink>
           <NavLink to="/saved" className={navLinkClass}>
             <Heart className="h-[1.15rem] w-[1.15rem]" strokeWidth={2.1} />
-            <span className="text-[9px] font-bold uppercase tracking-[0.14em]">Saved</span>
+            <span className="text-[9px] font-bold uppercase tracking-[0.14em]">Lists</span>
           </NavLink>
           <NavLink to="/profile" className={navLinkClass}>
             <span className="relative">
