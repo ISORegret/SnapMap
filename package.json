@@ -54,6 +54,11 @@
     "minimatch@5": {
       "brace-expansion": "2.1.7"
     },
-    "minimatch@11": "11.0.13"
+    "minimatch@11": "11.0.13",
+    "cross-spawn@7": "7.1.1",
+    "tar": "8.1.8",
+    "ws@8": "8.23.2",
+    "terser@5": "5.51.4",
+    "serialize-javascript": "7.1.5"
   }
 }
