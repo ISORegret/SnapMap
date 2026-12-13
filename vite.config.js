@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'snapmap-icon.svg', 'snapmap-icon.png'],
+      includeAssets: ['favicon.svg', 'snapmap-icon.svg', 'snapmap-icon.png', 'snapmap-icon-192.png', 'snapmap-icon-512.png', 'snapmap-icon-maskable-512.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'SnapMap',
         short_name: 'SnapMap',
@@ -35,8 +35,9 @@ export default defineConfig(({ mode }) => ({
           { src: `${basePath}favicon.svg`, type: 'image/svg+xml', sizes: 'any', purpose: 'any' },
           { src: `${basePath}snapmap-icon.svg`, type: 'image/svg+xml', sizes: 'any', purpose: 'any' },
           { src: `${basePath}snapmap-icon.svg`, type: 'image/svg+xml', sizes: 'any', purpose: 'maskable' },
-          { src: `${basePath}snapmap-icon.png`, type: 'image/png', sizes: '1024x1024', purpose: 'any' },
-          { src: `${basePath}snapmap-icon.png`, type: 'image/png', sizes: '1024x1024', purpose: 'maskable' },
+          { src: `${basePath}snapmap-icon-192.png`, type: 'image/png', sizes: '192x192', purpose: 'any' },
+          { src: `${basePath}snapmap-icon-512.png`, type: 'image/png', sizes: '512x512', purpose: 'any' },
+          { src: `${basePath}snapmap-icon-maskable-512.png`, type: 'image/png', sizes: '512x512', purpose: 'maskable' },
         ],
       },
       workbox: {

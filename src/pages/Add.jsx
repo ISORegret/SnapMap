@@ -56,6 +56,7 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
   const [locationError, setLocationError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({ name: '', latitude: '', longitude: '' });
   const [saveFeedback, setSaveFeedback] = useState(null); // 'success' | 'error' | null
+  const [saveError, setSaveError] = useState('');
   const [showDetails, setShowDetails] = useState(Boolean(editSpot));
   const [draftAvailable, setDraftAvailable] = useState(() => {
     if (editSpot) return null;
@@ -132,6 +133,7 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
       try {
         // Photos stay in memory only: base64 images routinely exceed the ~5 MB
         // localStorage quota on phones, so the draft saves text fields alone.
+        // The form warns about this whenever photos are attached (below).
         localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, description, address, parking, howToAccess, lat, lng, bestTime, crowdLevel, tags, linkUrl, linkLabel, createdBy, showDetails, savedAt: Date.now() }));
       } catch (_) {
         setPhotoError('Draft is too large for this device. Your form is still open.');
@@ -229,7 +231,13 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
         const by = (img.photoBy || creatorPhotoBy).trim();
         const photoBy = (by === 'You' && currentUserProfile) ? creatorPhotoBy : by;
         const uploadedBy = String(img.uploadedBy || fallbackUploader).trim() || fallbackUploader;
-        return { uri: img.uri.trim(), photoBy, uploadedBy };
+        return {
+          uri: img.uri.trim(),
+          ...(img.thumbnail ? { thumbnail: img.thumbnail } : {}),
+          ...(img.storagePath ? { storagePath: img.storagePath } : {}),
+          ...(img.thumbnailPath ? { thumbnailPath: img.thumbnailPath } : {}),
+          photoBy, uploadedBy,
+        };
       });
     const hasRealPhoto = validImages.some((img) => img.uri && img.uri !== DEFAULT_IMAGE);
     if (!editSpot && !hasRealPhoto) {
@@ -248,6 +256,7 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
     const addressOrLocation = address.trim()
       || `${Number(latitude).toFixed(5)}, ${Number(longitude).toFixed(5)}`;
     setSubmitting(true);
+    setSaveError('');
     try {
       const payload = {
         name: name.trim(),
@@ -276,11 +285,24 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
         if (ok) {
           localStorage.removeItem(DRAFT_KEY);
           setTimeout(() => navigate(`/spot/${editSpot.id}`, { replace: true }), 1500);
+        } else {
+          setSaveError('Your changes did not sync. Nothing was published — check your connection and save again.');
         }
       } else {
-        await onAdd(payload);
-        localStorage.removeItem(DRAFT_KEY);
+        const result = await onAdd(payload);
+        if (result?.ok) {
+          localStorage.removeItem(DRAFT_KEY);
+        } else {
+          // Keep the draft (and this form) so the spot can be retried.
+          setSaveFeedback('error');
+          setSaveError(result?.error
+            ? `Not published: ${result.error} Your draft is kept on this device — fix the problem and tap Add spot again.`
+            : 'Not published. Your draft is kept on this device — check your connection and tap Add spot again.');
+        }
       }
+    } catch (error) {
+      setSaveFeedback('error');
+      setSaveError(`Not published: ${error?.message || 'something went wrong.'} Your draft is kept on this device — try again.`);
     } finally {
       setSubmitting(false);
     }
@@ -299,8 +321,8 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
             : currentUser && hasSupabase
               ? 'This spot will be published to the community map.'
               : hasSupabase
-                ? 'This spot will stay on this device. Sign in first to publish it to the community map.'
-                : 'Data stays on your device. Add Supabase in .env to share spots.'}
+                ? 'You need an account to publish. Fill this in now if you like — tapping Add spot will ask you to sign in, and your text draft is kept on this device (photos are not saved in the draft).'
+                : 'Publishing is unavailable: Supabase is not configured for this build.'}
         </p>
       </header>
       {draftAvailable && !editSpot && (
@@ -466,6 +488,11 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
             uploaderName={(currentUserProfile?.display_name || currentUserProfile?.displayName || '').trim() || 'SnapMap user'}
             onError={setPhotoError} onBusyChange={setPhotoLoading} disabled={submitting} />
           {photoError && <p role="alert" className="mt-2 text-xs text-red-400">{photoError}</p>}
+          {!editSpot && images.length > 0 && (
+            <p className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-300">
+              Heads up: the autosaved draft keeps your text only — photos are not saved in the draft. If you leave before publishing, you'll need to re-add them.
+            </p>
+          )}
         </div>
         <button type="button" onClick={() => setShowDetails((open) => !open)} aria-expanded={showDetails} className="surface-card flex w-full items-center justify-between rounded-[1.35rem] px-4 py-3.5 text-left">
           <span>
@@ -516,7 +543,7 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
             </>
           ) : (
             <p className="mt-1 rounded-2xl border border-white/10 bg-[var(--bg-input)] px-3 py-2.5 text-xs text-slate-500">
-              Saved as Anonymous on this device. Sign in to publish spots under your display name.
+              Sign in to publish this spot under your display name. Signed-out spots are not published.
             </p>
           )}
         </div>
@@ -591,9 +618,9 @@ export default function Add({ onAdd, onUpdate, currentUser, currentUserProfile }
             Successfully saved.
           </p>
         )}
-        {editSpot && saveFeedback === 'error' && (
+        {saveFeedback === 'error' && (
           <p className="mt-2 text-center text-sm text-amber-400" role="alert">
-            Failed to save. Check connection and try again.
+            {saveError || 'Failed to save. Check connection and try again.'}
           </p>
         )}
       </form>

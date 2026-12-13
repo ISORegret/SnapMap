@@ -11,11 +11,9 @@ import {
   KeyRound,
   LogOut,
   Map,
-  Moon,
   Palette,
   Shield,
   ShieldCheck,
-  Sun,
   Trash2,
   User,
   Wifi,
@@ -54,8 +52,6 @@ function SettingRow({ icon: Icon, title, subtitle, children }) {
 export default function Settings({
   currentUser,
   currentUserProfile,
-  theme,
-  setTheme,
   units,
   setUnits,
   appVersion,
@@ -65,7 +61,7 @@ export default function Settings({
   const navigate = useNavigate();
   const [mapStyle, setMapStyle] = useState(() => {
     const saved = localStorage.getItem('snapmap_map_style');
-    return MAP_STYLES.some((style) => style.id === saved) ? saved : (theme === 'light' ? 'street' : 'midnight');
+    return MAP_STYLES.some((style) => style.id === saved) ? saved : 'midnight';
   });
   const [busy, setBusy] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
@@ -187,15 +183,6 @@ export default function Settings({
         <section>
           <p className="mb-2 px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Appearance</p>
           <div className="surface-card rounded-[1.5rem] px-4">
-            <SettingRow icon={theme === 'dark' ? Moon : Sun} title="Theme" subtitle="Choose the look that fits your screen.">
-              <div className="flex rounded-xl bg-black/20 p-1">
-                {['dark', 'light'].map((value) => (
-                  <button key={value} type="button" onClick={() => setTheme(value)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize ${theme === value ? 'bg-accent-500 text-[#120d04]' : 'text-slate-500'}`}>
-                    {value}
-                  </button>
-                ))}
-              </div>
-            </SettingRow>
             <SettingRow icon={Palette} title="Distance units">
               <div className="flex rounded-xl bg-black/20 p-1">
                 {['mi', 'km'].map((value) => (

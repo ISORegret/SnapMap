@@ -16,7 +16,7 @@ import {
   deleteCollection as deleteCollectionInStore,
   reorderCollectionSpots as reorderCollectionSpotsInStore,
 } from './data/spotStore';
-import { fetchCommunitySpots, insertCommunitySpot, updateCommunitySpot, deleteCommunitySpot } from './api/spots';
+import { fetchCommunitySpots, insertCommunitySpot, updateCommunitySpot, deleteCommunitySpot, getLastSpotUpdateError, getLastSpotUploadedImages } from './api/spots';
 import { fetchFavorites as fetchFavoritesApi, addFavorite as addFavoriteApi, removeFavorite as removeFavoriteApi } from './api/favorites';
 import { getProfileById, createProfile } from './api/profiles';
 import { supabase, hasSupabase } from './api/supabase';
@@ -97,9 +97,9 @@ export default function App() {
   // Set once the first paint is done so non-map work can be deferred off startup.
   const [deferredReady, setDeferredReady] = useState(false);
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
-  const [theme, setThemeState] = useState(() =>
-    typeof localStorage !== 'undefined' ? (localStorage.getItem('snapmap_theme') || 'dark') : 'dark'
-  );
+  // Dark-only (Phase 1): the light theme was a partial skin. Any stored
+  // 'light' preference is ignored and cleared below.
+  const theme = 'dark';
   const [units, setUnitsState] = useState(() =>
     typeof localStorage !== 'undefined' ? (localStorage.getItem('snapmap_units') || 'mi') : 'mi'
   );
@@ -131,12 +131,12 @@ export default function App() {
     return pos;
   }, []);
 
-  const setTheme = useCallback((next) => {
-    const value = next === 'light' ? 'light' : 'dark';
-    setThemeState(value);
-    if (typeof localStorage !== 'undefined') localStorage.setItem('snapmap_theme', value);
-    document.documentElement.setAttribute('data-theme', value);
+  const setTheme = useCallback(() => {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem('snapmap_theme');
+    document.documentElement.setAttribute('data-theme', 'dark');
   }, []);
+
+  useEffect(() => { setTheme(); }, [setTheme]);
 
   const setUnits = useCallback((next) => {
     const value = next === 'km' ? 'km' : 'mi';
@@ -525,7 +525,7 @@ export default function App() {
       if (!currentUser) {
         showToast('Sign in to publish a spot.');
         navigate('/signin');
-        return;
+        return { ok: false, error: 'Sign in to publish a spot.' };
       }
       let payload = { ...spot };
       const profile = await getProfileById(currentUser.id);
@@ -548,7 +548,7 @@ export default function App() {
         setSyncStatus('saved');
         showToast('Spot published.');
         navigate('/');
-        return;
+        return { ok: true, error: null };
       }
       const id = `user-${Date.now()}`;
       const newSpot = { ...payload, id, uploadError: result.error || undefined };
@@ -559,8 +559,11 @@ export default function App() {
       });
       hapticLight();
       setSyncStatus(isOnline ? 'failed' : 'offline');
-      showToast(isOnline ? 'Spot saved on this device. Cloud sync needs attention.' : 'Spot saved offline.');
-      navigate('/');
+      const error = result.error || 'Cloud sync failed.';
+      showToast(`Not published: ${error} A copy is saved on this device.`);
+      // Stay on the form so the failure is visible and retryable; the
+      // caller keeps the draft instead of clearing it.
+      return { ok: false, error };
     },
     [currentUser, navigate, isOnline, showToast]
   );
@@ -584,9 +587,18 @@ export default function App() {
         if (isCloudId) {
           const ok = await updateCommunitySpot(spotId, payload);
           if (ok) {
-            setCommunitySpots((prev) => prev.map((s) => (s.id === spotId ? { ...s, ...payload } : s)));
+            const stored = getLastSpotUploadedImages()
+              ? { ...payload, images: getLastSpotUploadedImages() }
+              : payload;
+            setUserSpots((prev) => {
+              const next = prev.map((s) => (s.id === spotId ? { ...s, ...stored } : s));
+              saveUserSpots(next);
+              return next;
+            });
+            setCommunitySpots((prev) => prev.map((s) => (s.id === spotId ? { ...s, ...stored } : s)));
             return true;
           }
+          showToast(getLastSpotUpdateError() || 'Edit did not sync. Check your connection and try again.');
           setUserSpots((prev) => {
             const next = prev.map((s) =>
               s.id === spotId ? { ...s, ...payload, syncError: true } : s
@@ -601,14 +613,18 @@ export default function App() {
       if (isCloudId) {
         const ok = await updateCommunitySpot(spotId, payload);
         if (ok) {
-          setCommunitySpots((prev) => prev.map((s) => (s.id === spotId ? { ...s, ...payload } : s)));
+          const stored = getLastSpotUploadedImages()
+            ? { ...payload, images: getLastSpotUploadedImages() }
+            : payload;
+          setCommunitySpots((prev) => prev.map((s) => (s.id === spotId ? { ...s, ...stored } : s)));
           return true;
         }
+        showToast(getLastSpotUpdateError() || 'Edit did not sync. Check your connection and try again.');
         return false;
       }
       return true; // no cloud id, nothing to sync
     },
-    [userSpots, currentUserProfile]
+    [userSpots, currentUserProfile, showToast]
   );
 
   const deleteSpot = useCallback(async (spotId) => {

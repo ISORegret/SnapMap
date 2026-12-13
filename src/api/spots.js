@@ -1,4 +1,5 @@
 import { supabase, hasSupabase } from './supabase';
+import { uploadSpotImages, removeSpotImageFiles, spotImageStoragePaths } from './spotPhotos';
 
 const DEFAULT_IMAGE_URI = 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?w=800&q=80';
 
@@ -121,7 +122,14 @@ export async function fetchCommunitySpots(options = {}) {
 
 export async function insertCommunitySpot(spot) {
   if (!hasSupabase) return { spot: null, error: 'Supabase not configured (missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY)' };
-  const imageList = Array.isArray(spot.images) ? spot.images.filter(Boolean) : [];
+  let uploadedPaths = [];
+  let imageList;
+  try {
+    ({ images: imageList, uploadedPaths } = await uploadSpotImages(spot.images));
+  } catch (error) {
+    console.warn('SnapMap: spot photo upload failed', error);
+    return { spot: null, error: error.message || 'Spot photos could not be uploaded.' };
+  }
   const firstImage = imageList.length ? imageList[0] : null;
   const rawUri = typeof firstImage === 'string' ? firstImage : (firstImage?.uri ?? firstImage?.url ?? '');
   const firstUri = typeof rawUri === 'string' ? rawUri.trim() : '';
@@ -150,6 +158,7 @@ export async function insertCommunitySpot(spot) {
   const { data, error } = await supabase.from('spots').insert(row).select().single();
   if (error) {
     console.warn('SnapMap: insert spot failed', error);
+    await removeSpotImageFiles(uploadedPaths);
     return { spot: null, error: error.message || String(error) };
   }
   return { spot: rowToSpot(data), error: null };
@@ -162,7 +171,16 @@ function isLikelyUuid(id) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id).trim());
 }
 
+let lastUpdateError = '';
+let lastUploadedImages = null;
+export function getLastSpotUpdateError() { return lastUpdateError; }
+// Image records as actually stored (Storage URLs) after the last update,
+// so callers can replace inline data URLs in local state.
+export function getLastSpotUploadedImages() { return lastUploadedImages; }
+
 export async function updateCommunitySpot(id, updates) {
+  lastUpdateError = '';
+  lastUploadedImages = null;
   if (!hasSupabase) return false;
   const spotId = id != null ? String(id).trim() : '';
   if (!spotId || !isLikelyUuid(spotId)) {
@@ -182,8 +200,17 @@ export async function updateCommunitySpot(id, updates) {
   if (updates.crowdLevel != null) payload.crowd_level = updates.crowdLevel;
   if (updates.score != null) payload.score = updates.score;
   if (updates.tags != null) payload.tags = Array.isArray(updates.tags) ? updates.tags : [];
+  let uploadedPaths = [];
   if (updates.images != null) {
-    const images = Array.isArray(updates.images) ? updates.images.filter(Boolean) : [];
+    let images;
+    try {
+      ({ images, uploadedPaths } = await uploadSpotImages(updates.images));
+      lastUploadedImages = images;
+    } catch (error) {
+      console.warn('SnapMap: spot photo upload failed', error);
+      lastUpdateError = error.message || 'Spot photos could not be uploaded.';
+      return false;
+    }
     payload.images = images;
     const first = images[0];
     const firstUri = String(typeof first === 'string' ? first : (first?.uri || first?.url || '')).trim();
@@ -205,10 +232,14 @@ export async function updateCommunitySpot(id, updates) {
     .single();
   if (error) {
     console.warn('SnapMap: update spot failed', { id: spotId, error: error.message, code: error.code });
+    lastUpdateError = error.message || 'Could not save this spot.';
+    await removeSpotImageFiles(uploadedPaths);
     return false;
   }
   if (!data) {
     console.warn('SnapMap: update spot — no row updated', { id: spotId });
+    lastUpdateError = 'This spot could not be found to update. It may have been deleted.';
+    await removeSpotImageFiles(uploadedPaths);
     return false;
   }
   return true;
@@ -216,11 +247,14 @@ export async function updateCommunitySpot(id, updates) {
 
 export async function deleteCommunitySpot(id) {
   if (!hasSupabase || !isLikelyUuid(String(id || ''))) return false;
+  const { data: existing } = await supabase.from('spots').select('images').eq('id', id).maybeSingle();
+  const paths = spotImageStoragePaths(parseArray(existing?.images));
   const { error } = await supabase.from('spots').delete().eq('id', id);
   if (error) {
     console.warn('SnapMap: delete spot failed', error);
     return false;
   }
+  await removeSpotImageFiles(paths);
   return true;
 }
 
